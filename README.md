@@ -1,34 +1,94 @@
-# Standalone assessment sandbox
+# Aksharamaala Exam Portal
 
-Open **docs/index.html** for the mobile blueprint, UI previews, API contracts, data model, migration workflow and verification scenarios.
+A standalone student exam starter with fictional data. Expo calls a local Node API; the API reads and writes PostgreSQL 17 inside **local Supabase running in Docker**. Supabase Studio lets contributors inspect their own records. No Supabase cloud account, production credentials, or UAT database is needed.
 
 ## First run
 
-Install Node 22.13+ and Docker with the Compose v2 plugin. Start Docker, open a terminal at this repository root and run:
+Install Node 22 and Docker Desktop. Start Docker Desktop. Open a terminal in this repository's root folder. The first Supabase start downloads Docker images and can take several minutes.
 
-    npm ci
-    npm run db:start
-    npm run db:refresh
-    npm test
-    npm start
+```sh
+npm ci
+npm --prefix mobile ci
+npm run db:start
+npm run db:refresh
+npm run verify
+npm start
+```
 
-Compose starts one service using the official postgres:17-alpine image. It binds 127.0.0.1:55432 to the container’s PostgreSQL port. The database is assessment, the application tables are in the exam schema, and a Docker volume stores local data across restarts. Connection settings in db/store.mjs match compose.yaml. Use `docker compose exec db psql -U exam_owner -d assessment` to inspect the sandbox.
+Keep the API terminal open. In another terminal at the repository root:
 
-The mock HTTP API listens on 127.0.0.1:4177. Synthetic handles demo-a and demo-b use code 246810. Sessions expire after one hour or on API restart. Per-request transactions set a restricted role and the verified learner ID for PostgreSQL row policies. The mobile client calls the API.
+```sh
+npm --prefix mobile start
+```
 
-In a second terminal, from the root:
+Use an iOS simulator or an Android emulator with its SDK installed. The current mobile starter checks the API connection; complete student screens are designs in the guide. A physical phone needs separate API networking configuration because the API binds to your computer's loopback address.
 
-    cd mobile
-    npm ci
-    npm run check
-    npm start
+Open the local guide by serving `docs/` with any static file server, or open `docs/index.html`. The browser previews use browser storage and do not contact Supabase.
 
-Use an iOS simulator or Android emulator to run the mobile connection check.
+## What runs where
 
-## Daily refresh
+| Part | Local address or setting |
+| --- | --- |
+| Student API | `http://127.0.0.1:4177/v1` |
+| Supabase Studio | `http://127.0.0.1:56323` |
+| Supabase gateway | `http://127.0.0.1:56321` (not the student API) |
+| PostgreSQL | `127.0.0.1:56322` |
+| Database / schema | `postgres` / `exam` |
+| Local database user / password | `postgres` / `postgres` — disposable development credentials |
+| Docker project | `aksharamaala-exam-portal` |
+| Configuration | `supabase/config.jsonc` |
 
-Clone the new team repository with origin configured. On clean main, run `npm run sync` to fetch and fast-forward, start the database and apply pending migrations. If package-lock.json changes, run npm ci before starting the API. On feature branches, merge origin/main, then run npm run db:refresh with the container running. For an extracted ZIP use the first-run commands.
+The CLI is pinned in package-lock.json and installed by npm ci. Supabase runs PostgreSQL, the Data API, and Studio. Auth, Storage, Realtime, Edge Runtime, mail testing, and analytics are disabled until the app needs them. Docker publishes these development ports on all host interfaces by default. Keep access limited with your computer/network firewall; do not expose them to the internet. Studio is an administrator tool: use the student API to test student permissions.
 
-Add new, consecutive NNNN_description.sql files in db/migrations, including stable synthetic fixture changes. The runner validates checksums in public.exam_migrations and applies pending files atomically. Local drafts survive normal refresh. Tests create and drop isolated test databases in the same container. The CI workflow starts the same container and exercises upgrades against a populated test database.
+The Node API uses `pg` and keeps the existing HTTP contract. Demo handles `demo-a` and `demo-b` use code `246810`; sessions expire after an hour or on API restart. This is mock sign-in, not Supabase Auth. Per-request transactions assume `exam_runtime` and set the verified learner ID for row-level policies. The `exam` schema is not exposed through the Supabase Data API. No database password or Supabase service key belongs in the mobile app.
 
-To pause the database, run npm run db:stop. Use npm run reset only when you intend to discard the entire exam sandbox volume and recreate its synthetic data. An older SQLite starter's local file stays separate; the PostgreSQL sandbox starts from its own fixtures.
+## Everyday commands
+
+```sh
+npm run db:start
+npm run db:refresh
+npm run verify
+npm start
+```
+
+`npm run db:stop` pauses this Supabase project and preserves local data. `npm run db:status` prints local addresses and development keys; do not paste that output into shared issues. `npm run db:shell` opens psql in the exam project's container. In Studio choose the `exam` schema in Table Editor, or run SQL in SQL Editor:
+
+```sql
+SHOW server_version;
+SELECT name FROM public.exam_migrations ORDER BY name;
+SELECT count(*) FROM exam.qualities;
+```
+
+Expect PostgreSQL 17, the three initial migrations, and 24 qualities.
+
+## Receive a teammate's merged change
+
+Stop the API with Ctrl+C. Update your branch through your normal Git workflow. Then run `npm ci`, `npm --prefix mobile ci`, `npm run db:start`, `npm run db:refresh`, and `npm run verify`. Restart the API.
+
+From a **clean main branch with origin configured**, `npm run sync` performs Git fetch and fast-forward, installs changed root/mobile lockfiles, starts local Supabase, and applies pending migrations. Run it yourself only when you intend to update Git. It refuses a dirty checkout or diverged main. All checkouts with this project ID share the same local database; an older branch missing applied migrations will be rejected.
+
+## Change the database
+
+Add the next numbered SQL file under `db/migrations/`, for example `0004_feedback.sql`. Never modify a merged migration. Use `exam.` table names, stable fictional IDs, and additive upgrades that preserve existing attempts. Add an upgrade test, refresh twice, and run verification before opening a pull request.
+
+There is **one application migration system**: `db/migrate.mjs` records filename/checksum pairs in `public.exam_migrations`. Supabase's own application migration and seed runners are disabled. Do not put exam SQL in `supabase/migrations`, run `supabase db reset`, or use cloud login/link/push commands for this starter. `npm run db:refresh` checks PostgreSQL 17, filename order and hashes, and applies pending SQL in one locked transaction. A failed batch rolls back.
+
+## Reset only when your local exam records can be discarded
+
+Stop the API first. This command erases local exam students, attempts, answers, and results, then recreates fictional fixtures:
+
+```sh
+npm run reset -- --confirm-local-reset
+```
+
+Reset is transactional: a failed rebuild restores the previous exam data. Other schemas and other Supabase projects are not reset. Normal refresh and stop do not erase exam records.
+
+## Moving from the old standalone Docker database
+
+The old database at port 55432 and volume `aksharamaala-exam-portal_exam_data` are separate. This setup starts with fresh fictional fixtures in Supabase; it does not copy old attempts automatically. `db/legacy-compose.yaml` is kept only for inspecting or backing up the old sandbox. See the guide's **Run and update locally** page for explicit old-data backup and restore steps. Never import an export of real students.
+
+## Continuous integration
+
+`.github/workflows/check.yml` installs locked dependencies, protects merged migrations, starts a fresh local Supabase stack, applies migrations twice, runs API/database integration tests, and checks mobile TypeScript. It removes only the runner's disposable Supabase volumes after the job. No cloud secrets are required. Passing these checks is not a mobile release or device test.
+
+The tests cover the student journey, stage windows, repeated submission, migration upgrades and rollback, student row isolation, Data API access boundaries, and scoped reset rollback. Test databases are temporary; normal local attempts remain in `postgres`.

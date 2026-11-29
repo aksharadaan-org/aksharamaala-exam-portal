@@ -7,8 +7,11 @@ if (!git('remote').split('\n').includes('origin')) throw Error('This checkout ha
 const previous = git('rev-parse','HEAD');
 git('fetch','origin','main');
 git('merge','--ff-only','FETCH_HEAD');
-if (git('diff','--name-only',previous,'HEAD','--','package-lock.json')) {
-  execFileSync('npm',['ci'],{stdio:'inherit'});
+for (const folder of ['.', 'mobile']) {
+  const lock = folder === '.' ? 'package-lock.json' : 'mobile/package-lock.json';
+  if (git('diff','--name-only',previous,'HEAD','--',lock)) {
+    execFileSync('npm',['ci'],{cwd:folder,stdio:'inherit'});
+  }
 }
-execFileSync('docker',['compose','up','-d','--wait','db'],{stdio:'inherit'});
+execFileSync('npm',['run','db:start'],{stdio:'inherit'});
 execFileSync(process.execPath,['db/refresh.mjs'],{stdio:'inherit'});

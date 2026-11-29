@@ -2,4 +2,11 @@ node_modules/
 .expo/
 .local/
 .env
+.env.*
+!.env.example
 *.sqlite*
+
+supabase/.temp/
+supabase/.branches/
+supabase/.env*
+*.dump
