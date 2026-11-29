@@ -12,7 +12,7 @@
 
 <h2>What already works, and what you still need to build</h2>
 <div class="tablewrap"><table><thead><tr><th>Part</th><th>Today</th><th>What that means for you</th></tr></thead><tbody>
-<tr><td>PostgreSQL database</td><td><span class="badge ready">Works locally</span></td><td>Docker starts PostgreSQL 17. The SQL files create tables and add sample data.</td></tr>
+<tr><td>PostgreSQL database</td><td><span class="badge ready">Works locally</span></td><td>Supabase starts PostgreSQL 17 in Docker. Studio lets you see the tables. Our SQL files create tables and add sample data.</td></tr>
 <tr><td>Student API</td><td><span class="badge ready">Works locally</span></td><td>The Node server handles demo sign-in, profile, qualities, stages, answers, submission, and progress.</td></tr>
 <tr><td>Mobile app</td><td><span class="badge build">Starter only</span></td><td>The Expo app has one “Check mock sign-in” button. The student screens on this site are a browser preview of what to build.</td></tr>
 <tr><td>Staff console</td><td><span class="badge plan">Design only</span></td><td>The browser preview demonstrates reports and editing. Staff API routes and a real staff app still need to be built.</td></tr>
@@ -20,7 +20,7 @@
 </tbody></table></div>
 
 <h2>The four pieces in one picture</h2>
-<div class="diagram beginner"><div><b>Phone app</b><small>The screens a student taps. It sends requests; it does not decide the score.</small></div><div><b>API server</b><small>Checks the student, saves answers, and calculates scores.</small></div><div><b>PostgreSQL</b><small>Stores students, questions, attempts, answers, and scores.</small></div><div><b>This guide</b><small>Shows the intended screens and rules. It does not contain live student data.</small></div></div>
+<div class="diagram beginner"><div><b>Phone app</b><small>The screens a student taps. It sends requests; it does not decide the score.</small></div><div><b>API server</b><small>Checks the student, saves answers, and calculates scores.</small></div><div><b>Supabase PostgreSQL</b><small>Stores students, questions, attempts, answers, and scores.</small></div><div><b>This guide</b><small>Shows the intended screens and rules. It does not contain live student data.</small></div></div>
 <p>Example: tapping <strong>Save and continue</strong> makes the phone send an answer to the API. The API checks that this student owns the attempt, then saves the answer in PostgreSQL. The phone moves to the next question only after the API says “saved.”</p>
 
 <h2>Do this on your first day</h2>
@@ -49,7 +49,7 @@
 <tr><td><code>api/server.mjs</code></td><td>The student API. Start here to learn which request calls exist today.</td></tr>
 <tr><td><code>db/migrations/</code></td><td>Numbered SQL changes that create and update the database.</td></tr>
 <tr><td><code>db/refresh.mjs</code></td><td>Applies new SQL changes to your local database.</td></tr>
-<tr><td><code>compose.yaml</code></td><td>Tells Docker how to run PostgreSQL 17.</td></tr>
+<tr><td><code>supabase/config.jsonc</code></td><td>Sets the local Supabase project, PostgreSQL 17, Studio, ports, and enabled services.</td></tr>
 <tr><td><code>tests/</code></td><td>Automated checks for the student journey, migrations, and student data separation.</td></tr>
 <tr><td><code>docs/</code></td><td>The pages you are reading. GitHub Pages can serve this folder as a website.</td></tr>
 </tbody></table></div>

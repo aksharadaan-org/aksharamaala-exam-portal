@@ -1,3 +1,4 @@
+# Legacy sandbox only. Kept so existing local data can be inspected or backed up.
 name: aksharamaala-exam-portal
 services:
   db:

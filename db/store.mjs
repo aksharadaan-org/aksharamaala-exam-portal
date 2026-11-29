@@ -1,10 +1,10 @@
 import pg from 'pg';
 
-// These credentials belong to the disposable loopback-only Docker development instance.
-export function localPool(database = 'assessment') {
+// Fixed local Supabase settings. Never reads cloud/UAT/prod connection variables.
+export function localPool(database = 'postgres') {
   return new pg.Pool({
-    host: '127.0.0.1', port: 55432, database,
-    user: 'exam_owner', password: 'local_exam_only', ssl: false,
+    host: '127.0.0.1', port: 56322, database,
+    user: 'postgres', password: 'postgres', ssl: false,
     connectionTimeoutMillis: 5000
   });
 }
