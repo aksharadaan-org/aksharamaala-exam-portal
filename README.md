@@ -89,6 +89,8 @@ The old database at port 55432 and volume `aksharamaala-exam-portal_exam_data` a
 
 ## Continuous integration
 
-`.github/workflows/check.yml` installs locked dependencies, protects merged migrations, starts a fresh local Supabase stack, applies migrations twice, runs API/database integration tests, and checks mobile TypeScript. It removes only the runner's disposable Supabase volumes after the job. No cloud secrets are required. Passing these checks is not a mobile release or device test.
+`.github/workflows/check.yml` checks changed paths on each pull request and push to `main`. API, database, tests, contracts, Supabase configuration, or root dependency changes run the PostgreSQL integration job; mobile or contract changes run mobile TypeScript. A manual workflow run checks both. The stable **Exam portal CI result** job succeeds only when every selected check succeeds, so it can be required by branch protection even for a docs-only pull request. The database job starts a fresh local Supabase stack, applies migrations twice, tests the API, and removes only the runner's disposable Supabase volumes. No cloud secrets are required. Passing CI is not a mobile release or device test.
+
+This starter has no Supabase Edge Functions or Storage buckets. The existing platform's private bucket belongs to that platform and is not created or deployed from this repository. If the exam app later needs its own Edge Functions or private files, first add local implementations, access rules, migrations, and tests. Add a separate deployment workflow only after an exam-specific environment and its permissions have been agreed; CI should not deploy this starter to the platform's UAT or production project.
 
 The tests cover the student journey, stage windows, repeated submission, migration upgrades and rollback, student row isolation, Data API access boundaries, and scoped reset rollback. Test databases are temporary; normal local attempts remain in `postgres`.
