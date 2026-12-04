@@ -15,8 +15,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changed files
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.paths.outputs.backend }}
+      mobile: ${{ steps.paths.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Select affected checks
+        id: paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          backend=false
+          mobile=false
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            backend=true
+            mobile=true
+          else
+            if [ "$EVENT_NAME" = pull_request ]; then
+              files=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")
+            elif [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = 0000000000000000000000000000000000000000 ]; then
+              # A new branch has no preceding commit to compare against.
+              backend=true
+              mobile=true
+              files=''
+            else
+              files=$(git diff --no-renames --name-only "$BEFORE_SHA" "$PUSH_SHA")
+            fi
+            while IFS= read -r file; do
+              case "$file" in
+                api/*|db/*|tests/*|contracts/*|supabase/*|package.json|package-lock.json|.nvmrc|.github/workflows/check.yml)
+                  backend=true ;;
+              esac
+              case "$file" in
+                mobile/*|contracts/*|.nvmrc|.github/workflows/check.yml)
+                  mobile=true ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
+          echo "Database/API checks needed: $backend; mobile checks needed: $mobile"
+
   database-api:
     name: Database and API
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -69,6 +122,8 @@ jobs:
 
   mobile:
     name: Mobile TypeScript
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -86,3 +141,26 @@ jobs:
 
       - run: npm run check
         working-directory: mobile
+
+  result:
+    name: Exam portal CI result
+    runs-on: ubuntu-latest
+    needs: [changes, database-api, mobile]
+    if: ${{ always() }}
+    steps:
+      - name: Require every selected check to pass
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BACKEND_NEEDED: ${{ needs.changes.outputs.backend }}
+          BACKEND_RESULT: ${{ needs.database-api.result }}
+          MOBILE_NEEDED: ${{ needs.changes.outputs.mobile }}
+          MOBILE_RESULT: ${{ needs.mobile.result }}
+        run: |
+          [ "$CHANGES" = success ] || exit 1
+          if [ "$BACKEND_NEEDED" = true ]; then
+            [ "$BACKEND_RESULT" = success ] || exit 1
+          fi
+          if [ "$MOBILE_NEEDED" = true ]; then
+            [ "$MOBILE_RESULT" = success ] || exit 1
+          fi
+          echo "All affected checks passed. Skipped checks had no related changes."
