@@ -16,6 +16,30 @@ These wireframes show the planned student experience. The [Expo starter](mobile/
 
 **Try a two-question exam.** Open **Exam tile**, use `demo-a` and enter `246810`. Save the sample profile, select `d1q1`, open **Dimension 2** and select `d2q2`, then save your choices. Pick **Listen first** for both questions. Review and submit to see **2 / 2**. Return to **Stages** to see Practice 1 unlock.
 
+## How the app works
+
+The phone app talks only to the student API. The API checks who is signed in, applies the exam rules and calculates scores.
+
+```mermaid
+flowchart TD
+    student["Student"] -->|Taps and answers| app["Phone app<br/>Expo and React Native"]
+    app -->|"Request + session token"| api["Student API<br/>Node.js on port 4177"]
+    api -->|"Saved, result or error"| app
+    api -->|"Student-scoped SQL"| db["PostgreSQL 17<br/>Local Supabase in Docker"]
+    db -->|"Questions and records"| api
+
+    classDef start fill:#dbeafe,stroke:#93b4de,color:#1e3a8a
+    classDef step fill:#eef1f5,stroke:#a4acb5,color:#202830
+    classDef success fill:#dcfce7,stroke:#89c9a2,color:#166534
+    class student start
+    class app,api step
+    class db success
+```
+
+For example, when a student saves an answer, the API checks that the attempt belongs to them and is still open, then stores the choice. The app should show **Saved** only after the API confirms it. After submission, the database refuses changes to the answers and scores.
+
+The API and database work today. The phone app currently covers only the sign-in check, and the exam screens still need to be built.
+
 ## From a Jira story to main
 
 Start with the acceptance criteria in your Jira story. For example, if the story asks you to handle a failed save, show that the answer stays selected and that retrying saves it once.
