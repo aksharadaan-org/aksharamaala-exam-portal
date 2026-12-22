@@ -28,40 +28,65 @@ jobs:
 
       - name: Select affected checks
         id: paths
+        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE_SHA: ${{ github.event.before }}
           PUSH_SHA: ${{ github.sha }}
         run: |
+          # Match overrides on case-insensitive checkouts, too.
+          shopt -s nocasematch
+          # Keep these two accounts aligned with .github/CODEOWNERS.
+          is_exam_maintainer() {
+            case "$1" in
+              akankshg-bytewizard|aksharadaan-dev) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+
           backend=false
           mobile=false
-          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+          paths="$RUNNER_TEMP/exam-changed-paths"
+          if [ "$EVENT_NAME" = pull_request ]; then
+            git diff --no-renames --name-only -z "$BASE_SHA...$HEAD_SHA" > "$paths"
+          elif [ "$EVENT_NAME" = workflow_dispatch ] || [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = 0000000000000000000000000000000000000000 ]; then
+            # Manual runs and initial pushes need both suites.
             backend=true
             mobile=true
+            : > "$paths"
           else
-            if [ "$EVENT_NAME" = pull_request ]; then
-              files=$(git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA")
-            elif [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = 0000000000000000000000000000000000000000 ]; then
-              # A new branch has no preceding commit to compare against.
-              backend=true
-              mobile=true
-              files=''
-            else
-              files=$(git diff --no-renames --name-only "$BEFORE_SHA" "$PUSH_SHA")
-            fi
-            while IFS= read -r file; do
-              case "$file" in
-                api/*|db/*|tests/*|contracts/*|supabase/*|package.json|package-lock.json|.nvmrc|.github/workflows/check.yml)
-                  backend=true ;;
-              esac
-              case "$file" in
-                mobile/*|contracts/*|.nvmrc|.github/workflows/check.yml)
-                  mobile=true ;;
-              esac
-            done <<< "$files"
+            git diff --no-renames --name-only -z "$BEFORE_SHA..$PUSH_SHA" > "$paths"
           fi
+
+          # NUL delimiters preserve unusual filenames. Renames check both paths.
+          while IFS= read -r -d '' file; do
+            if [ "$EVENT_NAME" = pull_request ]; then
+              case "/$file" in
+                */.local|*/.local/*)
+                  echo "::error::Remove private .local files from the pull request."
+                  exit 1 ;;
+                */AGENTS.md|*/AGENTS.override.md|*/CLAUDE.md|*/CLAUDE.local.md|\
+                */.codex|*/.codex/*|*/.claude|*/.claude/*|\
+                /contributing/agent-guide.md|/contributing/handoff.md|\
+                /.github/CODEOWNERS|/.github/workflows/check.yml)
+                  if ! is_exam_maintainer "$PR_AUTHOR" || ! is_exam_maintainer "$GITHUB_ACTOR"; then
+                    echo "::error::Only exam maintainers may change assistant instructions or their protections. Remove those changes and contact a code owner."
+                    exit 1
+                  fi ;;
+              esac
+            fi
+            case "$file" in
+              api/*|db/*|tests/*|contracts/*|supabase/*|package.json|package-lock.json|.nvmrc|.github/workflows/check.yml)
+                backend=true ;;
+            esac
+            case "$file" in
+              mobile/*|contracts/*|.nvmrc|.github/workflows/check.yml)
+                mobile=true ;;
+            esac
+          done < "$paths"
           echo "backend=$backend" >> "$GITHUB_OUTPUT"
           echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
           echo "Database/API checks needed: $backend; mobile checks needed: $mobile"

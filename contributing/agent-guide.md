@@ -8,12 +8,14 @@ Start both assistants in the **same standalone exam portal checkout**. Give one 
 
 Open the folder containing [AGENTS.md](../AGENTS.md), [package.json](../package.json), [mobile/](../mobile/) and [supabase/config.jsonc](../supabase/config.jsonc). In the desktop app, select that folder for a new Codex session. For terminal use, start in the same folder and run `codex` or `claude` with the respective client installed and signed in. Use individual accounts. [Codex CLI setup](https://learn.chatgpt.com/docs/codex/cli)
 
-| File | What it supplies | When to edit it |
+**Maintainers own the files below.** Contributors may read them and use a local copy of the handoff template. If a rule needs updating, tell a [maintainer](../.github/CODEOWNERS) which file and why. For example, when adding a migration, leave the Claude permissions update to a maintainer after the migration merges.
+
+| File | What it supplies | When a maintainer updates it |
 | --- | --- | --- |
 | [AGENTS.md](../AGENTS.md) | Shared instructions, repository boundaries and checks | A durable rule or supported workflow changes |
 | [CLAUDE.md](../CLAUDE.md) | Imports the shared instructions with `@AGENTS.md` | Claude-specific guidance below the import changes |
 | This guide | How to plan, implement, verify, review and hand off an issue | A procedure, prompt or troubleshooting step changes |
-| [Handoff template](handoff.md) | One private progress note per task under the already ignored `.local/` directory | Fill in a local copy when work changes hands |
+| [Handoff template](handoff.md) | The structure of a task note under the ignored `.local/` directory | The fields required at handoff change |
 | [Mapper](../.codex/agents/exam_mapper.toml) and [reviewer](../.codex/agents/exam_reviewer.toml) | Optional project roles, shared by Codex and Claude Code | Their actual responsibilities change |
 | [Claude settings](../.claude/settings.json) | Claude Code permissions. Blocks Git and edits to merged migrations, and asks before stack changes | A permission changes or a new migration merges. Add that file to the blocked list |
 | [Claude mapper](../.claude/agents/exam-mapper.md) and [reviewer](../.claude/agents/exam-reviewer.md) | Read-only Claude Code agents that load the Codex role files | Claude tool access or descriptions change |
@@ -199,8 +201,10 @@ For normal pull requests to `main` and pushes to `main`, the workflow selects ch
 | `api/`, `db/`, `tests/`, `supabase/`, root package or lockfile | Run | Skip |
 | `mobile/` including its package and lockfile | Skip | Run |
 | `contracts/`, `.nvmrc`, `.github/workflows/check.yml` | Run | Run |
-| Only `docs/`, Markdown outside the paths above, `.codex/agents/`, or `.claude/` | Skip | Skip |
+| Only `docs/`, ordinary Markdown or an authorized assistant configuration change | Skip | Skip |
 | Manual workflow run | Run | Run |
+
+On pull requests, **Detect changed files** rejects local notes and checks changes to assistant instructions, settings, the guide, the template and the files enforcing this policy. Both the PR author and the account that triggered the run must be named maintainers for those changes. A contributor who sees this failure should remove the restricted changes and send the suggestion separately.
 
 The stable job **Exam portal CI result** depends on detection and checks all selected results. The database job checks merged migration history on pull requests, refreshes twice and tests on a fresh stack. Its cleanup deletes disposable CI data. Use the ordinary stop command locally. If adding a new source directory such as a staff application, add its checks to path detection and the final job alongside the implementation.
 
