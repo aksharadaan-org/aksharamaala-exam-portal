@@ -2,6 +2,10 @@
 
 A standalone student exam starter with fictional data. Expo calls a local Node API; the API reads and writes PostgreSQL 17 inside **local Supabase running in Docker**. Supabase Studio lets contributors inspect their own records. No Supabase cloud account, production credentials, or UAT database is needed.
 
+## Working with Codex or Claude Code
+
+Open this repository as your project folder. Start with the [assistant guide](contributing/agent-guide.md) for a first prompt, task examples, verification steps and switching between tools. Both assistants use the [shared project instructions](AGENTS.md). For work in progress, copy the [handoff template](contributing/handoff.md) into `.local/handoffs/` and give the next session its path.
+
 ## First run
 
 Install Node 22 and Docker Desktop. Start Docker Desktop. Open a terminal in this repository's root folder. The first Supabase start downloads Docker images and can take several minutes.
@@ -59,7 +63,7 @@ SELECT name FROM public.exam_migrations ORDER BY name;
 SELECT count(*) FROM exam.qualities;
 ```
 
-Expect PostgreSQL 17, the three initial migrations, and 24 qualities.
+Expect PostgreSQL 17, migrations `0001` to `0004` in order, and 24 qualities.
 
 ## Receive a teammate's merged change
 
@@ -69,7 +73,7 @@ From a **clean main branch with origin configured**, `npm run sync` performs Git
 
 ## Change the database
 
-Add the next numbered SQL file under `db/migrations/`, for example `0004_feedback.sql`. Never modify a merged migration. Use `exam.` table names, stable fictional IDs, and additive upgrades that preserve existing attempts. Add an upgrade test, refresh twice, and run verification before opening a pull request.
+Add the next numbered SQL file under `db/migrations/`, for example `NNNN_feedback.sql` with the next number filled in. Never modify a merged migration. Use `exam.` table names, stable fictional IDs, and additive upgrades that preserve existing attempts. Add an upgrade test, refresh twice, and run verification before opening a pull request.
 
 There is **one application migration system**: `db/migrate.mjs` records filename/checksum pairs in `public.exam_migrations`. Supabase's own application migration and seed runners are disabled. Do not put exam SQL in `supabase/migrations`, run `supabase db reset`, or use cloud login/link/push commands for this starter. `npm run db:refresh` checks PostgreSQL 17, filename order and hashes, and applies pending SQL in one locked transaction. A failed batch rolls back.
 
@@ -93,4 +97,4 @@ The old database at port 55432 and volume `aksharamaala-exam-portal_exam_data` a
 
 This starter has no Supabase Edge Functions or Storage buckets. The existing platform's private bucket belongs to that platform and is not created or deployed from this repository. If the exam app later needs its own Edge Functions or private files, first add local implementations, access rules, migrations, and tests. Add a separate deployment workflow only after an exam-specific environment and its permissions have been agreed; CI should not deploy this starter to the platform's UAT or production project.
 
-The tests cover the student journey, stage windows, repeated submission, migration upgrades and rollback, student row isolation, Data API access boundaries, and scoped reset rollback. Test databases are temporary; normal local attempts remain in `postgres`.
+The tests cover the student journey, stage windows, repeated submission, locked results after submission, migration upgrades and rollback, student row isolation, Data API access boundaries, and scoped reset rollback. Test databases are temporary; normal local attempts remain in `postgres`.

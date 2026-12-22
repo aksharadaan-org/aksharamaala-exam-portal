@@ -10,3 +10,6 @@ supabase/.temp/
 supabase/.branches/
 supabase/.env*
 *.dump
+
+.DS_Store
+.claude/settings.local.json

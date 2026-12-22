@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { localPool } from '../db/store.mjs';
 import { migrate } from '../db/migrate.mjs';
-import { testDatabase } from './database.mjs';
+import { testDatabase, nextMigration } from './database.mjs';
 
 test('local Supabase exposes neither exam data nor migration history to Data API roles', async t => {
   const pool = localPool();
@@ -28,7 +28,7 @@ test('reset rebuilds only exam records; a failed rebuild preserves the original 
   const dir = await mkdtemp(join(tmpdir(), 'exam-reset-'));
   t.after(() => rm(dir, {recursive:true, force:true}));
   await cp(new URL('../db/migrations/', import.meta.url), dir, {recursive:true});
-  await writeFile(join(dir, '0004_bad.sql'), 'SELECT 1/0;');
+  await writeFile(join(dir, await nextMigration(dir, 'bad')), 'SELECT 1/0;');
   await assert.rejects(migrate(pool, pathToFileURL(dir+'/'), {reset:true}), /division by zero/);
   assert.equal((await pool.query('SELECT * FROM exam.attempts')).rowCount, 1);
   await migrate(pool, undefined, {reset:true});

@@ -93,7 +93,10 @@ export function createApi(db, now = () => new Date().toISOString()) {
       const match = path.match(/^\/v1\/attempts\/([\w-]+)(?:\/(answers|submit))?$/);
       if (!match) fail(404,'missing');
       const [,id,action] = match;
-      const attempt = await one('SELECT * FROM attempts WHERE id=$1 AND student=$2',id,student);
+      // Wait for draft writes before reading the answers, then hold the row
+      // through scoring and submission. See the FOR SHARE guards in 0004.
+      const submitLock = action === 'submit' && method === 'POST' ? ' FOR NO KEY UPDATE' : '';
+      const attempt = await one('SELECT * FROM attempts WHERE id=$1 AND student=$2' + submitLock, id, student);
       if (!attempt) fail(404,'missing');
       if (!action && method === 'GET') return {...attempt,items:await rows('SELECT q.id,q.quality,q.en,q.te,q.options,i.choice FROM questions q JOIN items i ON i.question=q.id WHERE i.attempt=$1 ORDER BY q.id',id) ,scores:await result(id)};
       if (action === 'answers' && method === 'PUT') {
@@ -116,6 +119,8 @@ export function createApi(db, now = () => new Date().toISOString()) {
   };
   return http.createServer(async(req,res)=>{
     try {
+      // Decode across chunks so a multi-byte character is never split.
+      req.setEncoding('utf8');
       let raw = '';
       for await(const chunk of req) { raw += chunk; if(raw.length>8192) fail(413,'too_large'); }
       let body;
