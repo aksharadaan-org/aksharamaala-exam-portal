@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run check)",
+      "Bash(npm run check:mobile)",
+      "Bash(npm test)",
+      "Bash(npm run verify)"
+    ],
+    "ask": [
+      "Bash(npm run db:start *)",
+      "Bash(npm run db:stop *)",
+      "Bash(npm run db:status *)",
+      "Bash(npm run reset *)",
+      "Bash(node db/reset.mjs *)"
+    ],
+    "deny": [
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(npm run sync *)",
+      "Bash(node db/sync.mjs *)",
+      "EnterWorktree",
+      "Bash(supabase login *)",
+      "Bash(supabase link *)",
+      "Bash(supabase db push *)",
+      "Bash(supabase db reset *)",
+      "Bash(npx supabase login *)",
+      "Bash(npx supabase link *)",
+      "Bash(npx supabase db push *)",
+      "Bash(npx supabase db reset *)",
+      "Edit(/db/migrations/0001_schema.sql)",
+      "Edit(/db/migrations/0002_fixtures.sql)",
+      "Edit(/db/migrations/0003_access.sql)",
+      "Read(.env)",
+      "Read(.env.local)",
+      "Read(*.dump)"
+    ]
+  }
+}

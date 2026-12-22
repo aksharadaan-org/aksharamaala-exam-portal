@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 import { testDatabase } from './database.mjs';
 import { createApi } from '../api/server.mjs';
 
@@ -74,4 +76,31 @@ test('stage windows use inclusive open, exclusive close and submissions survive 
   clock='2026-02-01T00:00:00.000Z';
   assert.equal((await send('GET','stages'))[0].state,'submitted');
   await send('POST','attempts/'+id+'/submit',{});
+});
+
+test('Telugu profile text survives a request split inside a character', async t => {
+  const db=await testDatabase(t);
+  const api=createApi(db);
+  await new Promise(resolve=>api.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{await new Promise(resolve=>api.close(resolve));});
+  const base='http://127.0.0.1:'+api.address().port+'/v1/';
+  const post=async(path,body)=>(await fetch(base+path,{method:'POST',body:JSON.stringify(body)})).json();
+  const {challenge}=await post('challenges',{handle:'demo-a'});
+  const {token}=await post('sessions',{challenge,code:'246810'});
+  const headers={Authorization:'Bearer '+token};
+  const name='నమూనా విద్యార్థి';
+  const body=Buffer.from(JSON.stringify({name,grade:'7',school:'cloud',locale:'te'}));
+  // Each Telugu character is three bytes. Cut after the first byte of the name.
+  const cut=body.indexOf(Buffer.from(name))+1;
+  const status=await new Promise((resolve,reject)=>{
+    const request=http.request(base+'me',{method:'PATCH',headers:{...headers,'Content-Length':body.length}},response=>{
+      response.resume().on('end',()=>resolve(response.statusCode));
+    });
+    request.on('error',reject);
+    request.write(body.subarray(0,cut));
+    // The pause makes the server receive the two halves as separate chunks.
+    delay(50).then(()=>request.end(body.subarray(cut)));
+  });
+  assert.equal(status,200);
+  assert.equal((await (await fetch(base+'me',{headers})).json()).name,name);
 });
