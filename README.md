@@ -4,7 +4,7 @@ A standalone student exam starter with fictional data. Expo calls a local Node A
 
 ## Working with Codex or Claude Code
 
-Open this repository as your project folder. Start with the [assistant guide](contributing/agent-guide.md) for a first prompt, task examples, verification steps and switching between tools. Both assistants use the [shared project instructions](AGENTS.md). For work in progress, copy the [handoff template](contributing/handoff.md) into `.local/handoffs/` and give the next session its path.
+Open this repository as your project folder. Both assistants use the [shared project instructions](AGENTS.md). You can read the [assistant guide](contributing/agent-guide.md) and copy the [handoff template](contributing/handoff.md) into `.local/handoffs/` for your own work. Only the [two maintainers](.github/CODEOWNERS) may change the instructions, agent configuration, guide or template. Send suggested corrections to them and keep local notes out of pull requests.
 
 ## First run
 

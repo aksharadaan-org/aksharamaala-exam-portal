@@ -9,6 +9,7 @@ Shared project instructions for Codex and Claude Code. Work from the standalone 
 3. Leave **all Git and GitHub CLI commands** to the human, including status, diff, fetch, commit and push. Provide commands for them to run when needed. `npm run sync` calls Git internally. Use direct file reads, editor comparisons, or a user-supplied diff. Preserve work already present. Carry these constraints into delegated tasks.
 4. Keep Jira and GitHub updates, publishing, deployments and messages under explicit human direction. Use the local database only. Keep the current sandbox and data intact. A reset discards attempts and requires an explicit request.
 5. If switching assistants, read the designated `.local/handoffs/` note and check it against current files. Use a single writer per file. Coordinate changes to shared entry points, contracts, lockfiles, migrations and running services.
+6. Treat assistant instructions as read-only during contributor work. Only the two maintainers in [CODEOWNERS](.github/CODEOWNERS) may change `AGENTS.md`, `CLAUDE.md`, assistant overrides, `.codex/`, `.claude/`, `contributing/agent-guide.md` and `contributing/handoff.md`. Report a needed correction to a maintainer. Write task notes only in `.local/handoffs/` and leave other local notes alone.
 
 ## Map of the checkout
 
