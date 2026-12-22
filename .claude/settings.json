@@ -31,6 +31,7 @@
       "Edit(/db/migrations/0001_schema.sql)",
       "Edit(/db/migrations/0002_fixtures.sql)",
       "Edit(/db/migrations/0003_access.sql)",
+      "Edit(/db/migrations/0004_lock_submitted_attempts.sql)",
       "Read(.env)",
       "Read(.env.local)",
       "Read(*.dump)"
