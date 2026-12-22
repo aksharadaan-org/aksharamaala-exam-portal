@@ -1,14 +1,85 @@
 # Aksharamaala Exam Portal
 
-A standalone student exam starter with fictional data. Expo calls a local Node API; the API reads and writes PostgreSQL 17 inside **local Supabase running in Docker**. Supabase Studio lets contributors inspect their own records. No Supabase cloud account, production credentials, or UAT database is needed.
+Students choose qualities to practise, complete a baseline exam and track their progress through four practice stages. This starter uses fictional learners and questions.
 
-## Working with Codex or Claude Code
+[Try the student preview](https://aksharadaan-org.github.io/aksharamaala-exam-portal/student.html#phone) · [Run locally](#first-run) · [Contribute a change](#from-a-jira-story-to-main) · [Open the guide](https://aksharadaan-org.github.io/aksharamaala-exam-portal/)
 
-Open this repository as your project folder. Both assistants use the [shared project instructions](AGENTS.md). You can read the [assistant guide](contributing/agent-guide.md) and copy the [handoff template](contributing/handoff.md) into `.local/handoffs/` for your own work. Only the [two maintainers](.github/CODEOWNERS) may change the instructions, agent configuration, guide or template. Send suggested corrections to them and keep local notes out of pull requests.
+## Mobile preview
+
+These wireframes show the planned student experience. The [Expo starter](mobile/App.tsx) currently checks mock sign-in. The [browser walkthrough](https://aksharadaan-org.github.io/aksharamaala-exam-portal/student.html) simulates the full journey and keeps its data in your browser.
+
+<p align="center">
+  <a href="docs/images/stages.svg"><img src="docs/images/stages.svg" width="31%" alt="Start Baseline with two questions. Practice stages 1 to 4 are locked."></a>
+  <a href="docs/images/question.svg"><img src="docs/images/question.svg" width="31%" alt="Question 1 of 2. The learner selects Listen first before saving."></a>
+  <a href="docs/images/result.svg"><img src="docs/images/result.svg" width="31%" alt="Submitted baseline result. Both selected qualities earned one point each."></a>
+</p>
+
+**Try a two-question exam.** Open **Exam tile**, use `demo-a` and enter `246810`. Save the sample profile, select `d1q1`, open **Dimension 2** and select `d2q2`, then save your choices. Pick **Listen first** for both questions. Review and submit to see **2 / 2**. Return to **Stages** to see Practice 1 unlock.
+
+## How the app works
+
+The phone app talks only to the student API. The API checks who is signed in, applies the exam rules and calculates scores.
+
+```mermaid
+flowchart TD
+    student["Student"] -->|Taps and answers| app["Phone app<br/>Expo and React Native"]
+    app -->|"Request + session token"| api["Student API<br/>Node.js on port 4177"]
+    api -->|"Saved, result or error"| app
+    api -->|"Student-scoped SQL"| db["PostgreSQL 17<br/>Local Supabase in Docker"]
+    db -->|"Questions and records"| api
+
+    classDef start fill:#dbeafe,stroke:#93b4de,color:#1e3a8a
+    classDef step fill:#eef1f5,stroke:#a4acb5,color:#202830
+    classDef success fill:#dcfce7,stroke:#89c9a2,color:#166534
+    class student start
+    class app,api step
+    class db success
+```
+
+For example, when a student saves an answer, the API checks that the attempt belongs to them and is still open, then stores the choice. The app should show **Saved** only after the API confirms it. After submission, the database refuses changes to the answers and scores.
+
+The API and database work today. The phone app currently covers only the sign-in check, and the exam screens still need to be built.
+
+## From a Jira story to main
+
+Start with the acceptance criteria in your Jira story. For example, if the story asks you to handle a failed save, show that the answer stays selected and that retrying saves it once.
+
+```mermaid
+flowchart TD
+    story["Intern picks up a Jira story"] --> branch["Update main and create a feature branch"]
+    branch --> build["Implement the change and run npm run verify"]
+    build --> pr["Push the branch and open a pull request"]
+    pr --> ci["GitHub Actions runs the affected checks"]
+    ci -->|Failed| fix["Fix the issue, test and push to the same branch"]
+    fix --> ci
+    ci -->|Passed| review["Akankshg-ByteWizard or aksharadaan-dev reviews"]
+    review -->|Changes requested| fix
+    review -->|Approved| ready["Resolve comments and check the branch is current"]
+    ready -->|Behind main| update["Update the branch and rerun checks"]
+    update --> ci
+    ready -->|Ready| merge["Intern clicks Squash and merge"]
+    merge --> done["Main is updated"]
+    done --> finish["Link the merged PR in Jira and update the story"]
+
+    classDef start fill:#dbeafe,stroke:#93b4de,color:#1e3a8a
+    classDef step fill:#eef1f5,stroke:#a4acb5,color:#202830
+    classDef owner fill:#fef3c7,stroke:#dbb555,color:#92400e
+    classDef success fill:#dcfce7,stroke:#89c9a2,color:#166534
+    class story start
+    class branch,build,pr,ci,fix,ready,update step
+    class review owner
+    class merge,done,finish success
+```
+
+- **Open one pull request (PR) per change.** Include the Jira key in the title, the behavior you tested and any checks you skipped. Attach a screenshot for a visible change using fictional data.
+- **Keep the PR open while you fix it.** Push corrections to the same branch. If GitHub dismisses a stale approval, ask a [code owner](.github/CODEOWNERS) to review the updated change.
+- **Merge your own approved PR.** Wait for the required checks, including **Exam portal CI result**, and resolve review conversations. After the merge, teammates can [refresh their local setup](#receive-a-teammates-merged-change).
 
 ## First run
 
-Install Node 22 and Docker Desktop. Start Docker Desktop. Open a terminal in this repository's root folder. The first Supabase start downloads Docker images and can take several minutes.
+Install Node.js 22.13 or later on the 22 line and start Docker Desktop. The local Node API connects to PostgreSQL 17 in Supabase running in Docker. You can run everything without a Supabase cloud account or access to UAT or production.
+
+Open a terminal in the repository root. The first Supabase start downloads Docker images and can take several minutes.
 
 ```sh
 npm ci
@@ -19,15 +90,19 @@ npm run verify
 npm start
 ```
 
-Keep the API terminal open. In another terminal at the repository root:
+Leave the API running. Open a second terminal in the repository root and start Expo.
 
 ```sh
 npm --prefix mobile start
 ```
 
-Use an iOS simulator or an Android emulator with its SDK installed. The current mobile starter checks the API connection; complete student screens are designs in the guide. A physical phone needs separate API networking configuration because the API binds to your computer's loopback address.
+Open an iOS simulator or Android emulator and tap **Check mock sign-in**. With fresh demo data, you should see **Connected as Learner A**. A physical phone needs separate API networking configuration because the API binds to your computer's loopback address.
 
-Open the local guide by serving `docs/` with any static file server, or open `docs/index.html`. The browser previews use browser storage and do not contact Supabase.
+To read the guide offline, open [docs/index.html](docs/index.html) in a browser or serve `docs/` with a static file server.
+
+## Working with Codex or Claude Code
+
+Open this repository as your project folder. Both assistants use the [shared project instructions](AGENTS.md). You can read the [assistant guide](contributing/agent-guide.md) and copy the [handoff template](contributing/handoff.md) into `.local/handoffs/` for your own work. Only the [two maintainers](.github/CODEOWNERS) may change the instructions, agent configuration, guide or template. Send suggested corrections to them and keep local notes out of pull requests.
 
 ## What runs where
 
